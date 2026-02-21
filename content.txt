@@ -1,0 +1,117 @@
+-- shipper_idhema LibraryManagement
+
+CREATE SCHEMA LibraryManagement;
+CREATE TABLE LibraryManagement.authors (
+  author_id INT AUTO_INCREMENT PRIMARY KEY,
+  author_name VARCHAR(50));
+  CREATE TABLE LibraryManagement.genres (
+  genre_id INT AUTO_INCREMENT PRIMARY KEY,
+  genre_name VARCHAR(200));
+  CREATE TABLE LibraryManagement.books (
+  book_id  INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(225),
+  publication_year YEAR,
+  author_id INT, 
+  FOREIGN KEY (author_id) REFERENCES authors(author_id),
+  genre_id INT,
+  FOREIGN KEY (genre_id) REFERENCES genres(genre_id));
+  CREATE TABLE LibraryManagement.users (
+  user_id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(255),
+  email  VARCHAR(100));
+  CREATE TABLE LibraryManagement.borrowed_books (
+  borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+  book_id INT,
+  FOREIGN KEY (book_id) REFERENCES books(book_id),
+  user_id INT,
+  FOREIGN KEY (user_id) REFERENCES users(user_id),
+  borrow_date DATE,
+  return_date DATE);
+
+  -- Заповнюємо таблиці
+INSERT INTO LibraryManagement.authors (author_name) 
+VALUES ('George Orwell'), ('J.K. Rowling');
+INSERT INTO LibraryManagement.genres (genre_name) 
+VALUES ('Dystopian'), ('Fantasy');
+INSERT INTO LibraryManagement.books (title, publication_year, author_id, genre_id) 
+VALUES ('1984', 1949, 1, 1), 
+       ('Harry Potter and the Philosopher''s Stone', 1997, 2, 2);
+INSERT INTO LibraryManagement.users (username, email) 
+VALUES ('ivan_ivanov', 'ivan@example.com'), 
+       ('olena_petrova', 'olena.p@test.ua');
+INSERT INTO LibraryManagement.borrowed_books (book_id, user_id, borrow_date, return_date) 
+VALUES (1, 1, '2024-05-01', '2024-05-15'), 
+       (2, 2, '2024-05-10', NULL); 
+
+-- об'єднання через  INNER JOIN
+USE mydb;
+SELECT * FROM order_details
+INNER JOIN orders ON order_details.order_id = orders.id
+INNER JOIN products ON order_details.product_id = products.id
+INNER JOIN customers ON orders.customer_id = customers.id
+INNER JOIN employees ON orders.employee_id = employees.employee_id
+INNER JOIN shippers ON orders.shipper_id = shippers.id
+INNER JOIN categories ON products.category_id = categories.id
+INNER JOIN suppliers ON products.supplier_id = suppliers.id;
+
+163	10308	70	5	10308	2	7	1996-09-18	3	70	Outback Lager
+162	10308	69	1	10308	2	7	1996-09-18	3	69	Gudbrandsdalsost
+314	10365	11	24	10365	3	3	1996-11-27	2	11	Queso Cabrales
+360	10383	56	20	10383	4	8	1996-12-16	3	56	Gnocchi di nonna Alice
+286	10355	57	25	10355	4	6	1996-11-15	1	57	Ravioli Angelo
+359	10383	50	15	10383	4	8	1996-12-16	3	50	Valkoinen suklaa
+...
+
+
+-- Підрахунок кількості рядків (COUNT)
+SELECT COUNT(*)
+FROM order_details
+INNER JOIN orders ON order_details.order_id = orders.id
+INNER JOIN products ON order_details.product_id = products.id
+INNER JOIN customers ON orders.customer_id = customers.id
+INNER JOIN employees ON orders.employee_id = employees.employee_id
+INNER JOIN shippers ON orders.shipper_id = shippers.id
+INNER JOIN categories ON products.category_id = categories.id
+INNER JOIN suppliers ON products.supplier_id = suppliers.id;
+
+518
+
+-- Зміна INNER на LEFT/RIGHT
+SELECT COUNT(*)
+FROM order_details
+LEFT JOIN orders ON order_details.order_id = orders.id
+LEFT JOIN products ON order_details.product_id = products.id
+LEFT JOIN customers ON orders.customer_id = customers.id
+LEFT JOIN employees ON orders.employee_id = employees.employee_id
+LEFT JOIN shippers ON orders.shipper_id = shippers.id
+LEFT JOIN categories ON products.category_id = categories.id
+LEFT JOIN suppliers ON products.supplier_id = suppliers.id;
+
+При таких змінах кількість рядків могла збільшитися або залишитися без змін.
+В моєму прикладі змін не відбулося.
+INNER JOIN повертає лише ті рядки, які мають збіги в обох таблицях. Якщо у замовлення немає перевізника (null), INNER JOIN просто видалить цей рядок із результату. LEFT/RIGHT виведе всі дані, а в відсутніх вкаже NULL.
+
+
+-- умови фільтрації, сортування, 
+SELECT 
+    categories.name AS category_name,             
+    COUNT(*) AS total_rows,                
+    AVG(order_details.quantity) AS avg_quantity       
+FROM order_details
+INNER JOIN orders ON order_details.order_id = orders.id
+INNER JOIN products ON order_details.product_id = products.id
+INNER JOIN customers ON orders.customer_id = customers.id
+INNER JOIN employees ON orders.employee_id = employees.employee_id
+INNER JOIN shippers ON orders.shipper_id = shippers.id
+INNER JOIN categories ON products.category_id = categories.id
+INNER JOIN suppliers ON products.supplier_id = suppliers.id
+WHERE employees.employee_id > 3 AND employees.employee_id <= 10
+GROUP BY categories.name
+HAVING avg_quantity > 21
+ORDER BY total_rows DESC
+LIMIT 4 OFFSET 1;
+
+Dairy Products	27.4655	58
+Confections	23.8627	51
+Seafood	22.7000	40
+Meat/Poultry	21.5806	31
